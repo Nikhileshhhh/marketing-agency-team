@@ -12,12 +12,12 @@ Run `final_check.py` yourself on every film and photo, even if the maker says th
 
 1. **True?** Every claim has proof in the brand pack or `copy.json`. No invented people, quotes, numbers, badges or deadlines. *A failure here blocks everything.*
 2. **Allowed?** Consent, labels, category rules, music and image rights. See `references/rules-and-claims.md`.
-3. **Right?** Spelling, names, prices, dates, links, phone numbers. Open the links.
+3. **Right?** Spelling, names, prices, dates, links, phone numbers. Read each price and date off the *picture*, and compare it with the brand pack, not with `copy.json`: a mistake there is repeated faithfully everywhere. Open the links. For a posting plan, run `check_copy.py copy.json --calendar calendar.csv`.
 4. **Clear?** Show yourself the first frame for two seconds and look away. What is it? Who's it for? What should I do? If you can't answer, neither can they.
 5. **Theirs?** Matches the brief, the voice, the colours and the type. With the logo covered, could it be anyone's?
 6. **Good?** This is where most reviewers go quiet. Would *you* stop? Name the weakest item and say why. Look for the usual marks of careless machine work: everything centred, a gradient for no reason, text in tidy little cards, stock phrases, tiny grey text, extra fingers, garbled letters, a different style on every slide.
 7. **Fits?** Sizes, safe areas, caption lengths, number of hashtags.
-8. **Sounds right?** Words understood over the music, nothing clipped, a reason for every effect. You can't hear it, so say what a person still has to listen for.
+8. **Sounds right?** Words understood over the music, nothing clipped, a reason for every effect. You can't hear it, so say what a person still has to listen for. If it isn't in English, nothing has checked the spoken words: say that first.
 
 ## What a long career teaches
 

@@ -81,4 +81,5 @@ The editor mixes to about −14 LUFS with peaks under −1 dB, which is what the
 You can't hear, so prove what you can:
 
 - `final_check.py` measures loudness, peaks, clicks, dead air, one-sided or cancelling stereo, and has the finished mix read back: if the reader can't make out the words over the music, a person on a bus can't either.
+- It understands English only. For anything else, `final_check.py film.mp4 --for reel --language hindi` checks the levels and leaves the words. They have NOT been checked then, so someone who speaks the language listens to the whole film before it goes out.
 - What it can't judge: whether the voice is likeable, whether the music suits the brand, whether a laugh lands. **Tell the person, and ask them to listen once on the phone's own speaker before posting.**

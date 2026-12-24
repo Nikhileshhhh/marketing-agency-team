@@ -47,8 +47,8 @@ Start a new chat, attach what you have, and ask in plain words:
 | | |
 |---|---|
 | **Plan** | research, strategy, three real ideas to choose from, a brief, a content calendar, ad plans, search, emails |
-| **Write** | posts, captions, scripts and ads, checked for length, unproven claims and wrong dates |
-| **Design** | posts, carousels, stories and ad images, checked for size, contrast and cut-off text |
+| **Write** | posts, captions, scripts and ads, checked for length, wrong dates, and prices, ratings or promises without proof |
+| **Design** | posts, carousels, stories and ad images, checked for size, contrast, cut-off text, and that every price is the approved one |
 | **Edit photos** | light and colour, straighten, remove things, cut out, new or brand-coloured backgrounds |
 | **Edit video** | finds the best moments, follows the subject, 26 transitions, speed changes, words behind a moving subject, new backgrounds, captions |
 | **Match a reference** | reads its cuts, transitions, colour and beat, drafts your edit to match, then compares the two |
@@ -60,7 +60,7 @@ Start a new chat, attach what you have, and ask in plain words:
 - **First use downloads open models from GitHub**, about 760 MB if you use everything. They're needed for voice-over, music, cut-outs, object removal and automatic captions. Some workspaces block this; in the Claude app you may need to allow GitHub under Settings, then Capabilities. The Free plan may not allow it. Everything else works without them.
 - **On your own computer** you need Python 3.10 or newer and `ffmpeg`. See what's ready with `python skills/marketing-agency-team/scripts/check_setup.py`; add `--fetch` to get what's missing.
 - **Video work is slow and uses more of your plan** than ordinary chat.
-- **Voices are English only.** Designs and captions work in other languages.
+- **Voices are English only.** Designs and captions work in other languages, but the claim and speech checks read only English. They say so, and you'll need a native reader.
 - **Claude can't hear.** Sound is checked by measurement and by having the speech read back. Listen once yourself before you post.
 - **It can't** create footage that was never filmed, rescue very blurry clips, or promise results.
 
@@ -78,7 +78,10 @@ skills/marketing-agency-team/
   scripts/        the tools that make and check the files
   assets/         brand pack, starters and a worked example
 download/         the same skill as one file
+tests/            quick checks on the skill itself
 ```
+
+Changing the skill? Run `python tests/build_download.py`, then `python -m unittest discover tests`. It takes about 20 seconds and downloads nothing.
 
 The scripts run on your machine or in Claude's workspace. Read them before you install, as you should with any skill.
 

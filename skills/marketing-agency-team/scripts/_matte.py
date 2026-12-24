@@ -15,8 +15,8 @@ class Matte:
         for t in s.T:
             a, g = d / f"{t:.3f}.png", d / f"{t:.3f}.jpg"
             if not (a.exists() and g.exists()):
-                im = S.big(path, p, t, 960); m = (I.subject_mask(im, box, keep) * 255 + .5).astype("u1"); cv2.imwrite(str(g), im, [1, 95]); cv2.imwrite(f"{a}.tmp.png", m); os.replace(f"{a}.tmp.png", a)
-            m, im = cv2.imread(str(a), 0), cv2.imread(str(g)); k = 480 / im.shape[1]; q = cv2.resize(im, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
+                im = S.big(path, p, t, 960); m = (I.subject_mask(im, box, keep) * 255 + .5).astype("u1"); M.imwrite(str(g), im, [1, 95]); M.imwrite(f"{a}.tmp.png", m); os.replace(f"{a}.tmp.png", a)
+            m, im = M.imread(str(a), 0), M.imread(str(g)); k = 480 / im.shape[1]; q = cv2.resize(im, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
             if f: q = (f(q[..., ::-1] / 255.)[..., ::-1] * 255 + .5).astype("u1")
             s.G.append(cv2.cvtColor(q, cv2.COLOR_BGR2GRAY)); s.A.append(m)
         s.dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_FAST); s.last = None

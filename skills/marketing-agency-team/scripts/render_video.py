@@ -56,6 +56,7 @@ def segment(job):
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("html"); a.add_argument("--out", required=True); a.add_argument("--brand")
+    a.add_argument("--copy", nargs="+", metavar=("copy.json", "ID"), help="the approved words: finds prices, dates and figures in the stills that aren't in them")
     a.add_argument("--audio", help="voice or music file you have the right to use")
     a.add_argument("--stills-only", action="store_true"); a.add_argument("--stills", type=int, default=8)
     a.add_argument("--at", type=float, nargs="*", help="exact seconds for the stills")
@@ -69,7 +70,7 @@ def main():
     from playwright.sync_api import sync_playwright
     out = Path(a.out); out.parent.mkdir(parents=True, exist_ok=True)
     css = S.brand_css(S.load_brand(a.brand))
-    findings, thumbs = [], []
+    findings, thumbs, seen = [], [], {}
     with sync_playwright() as p:
         br, pg, f, _ = boot(p, a, css)
         # Stills: the first frame, one second in, then evenly to the end. The first two decide the scroll.
@@ -78,7 +79,7 @@ def main():
         for t in times:
             pg.evaluate("t=>{film.seek(t)}", t)
             info = pg.evaluate_handle("document.documentElement").evaluate(S.COLLECT)
-            info["W"], info["H"] = f["w"], f["h"]
+            info["W"], info["H"] = f["w"], f["h"]; seen[f"{t:g}s"] = info["items"]
             png = pg.screenshot(type="png")
             tag = pg.add_style_tag(content=S.HIDE_TEXT); bare = pg.screenshot(type="png"); tag.evaluate("e=>e.remove()")
             findings += S.lint(info, bare, f["safe"], f"{t:g}s")
@@ -91,6 +92,7 @@ def main():
             d.rectangle([0, 0, 58, 20], fill=(0, 0, 0)); d.text((6, 4), f"{t:g}s", fill=(255, 255, 255))
             thumbs.append(g)
         br.close()
+    if a.copy: findings += S.match_copy(seen, a.copy, whole=False)
     # The same message at several moments is one problem, so say it once with its times.
     group = {}
     for lvl, m in findings:
@@ -112,7 +114,7 @@ def main():
             parts = [f"{tmp}/{i}.mp4" for i in range(k)]
             with ThreadPoolExecutor(k) as ex:
                 list(ex.map(segment, [(a, css, cut[i], cut[i + 1], parts[i], fps, 0.5 if a.draft else 1.0) for i in range(k)]))
-            Path(tmp, "l.txt").write_text("".join(f"file '{x}'\n" for x in parts))
+            Path(tmp, "l.txt").write_text("".join(f"file '{Path(x).name}'\n" for x in parts), encoding="utf-8")
             cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", f"{tmp}/l.txt"]
             if a.audio:
                 cmd += ["-i", a.audio, "-map", "0:v", "-map", "1:a", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11,apad"]

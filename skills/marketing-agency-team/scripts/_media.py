@@ -2,6 +2,10 @@
 import hashlib, io, json, os, re, shutil, subprocess, sys, tarfile, tempfile, urllib.request
 from pathlib import Path
 
+for _s in (sys.stdout, sys.stderr):      # a Windows pipe uses an old code page that has no ₹ and no Hindi
+    if hasattr(_s, "reconfigure"): _s.reconfigure(encoding="utf-8", errors="replace")
+os.environ.setdefault("OPENCV_LOG_LEVEL", "ERROR")      # its own "WARN" lines look like our findings
+
 SR = 48000
 CACHE = Path(os.environ.get("MARKETING_TEAM_CACHE", Path.home() / ".cache" / "marketing-agency-team"))
 _GH = "https://github.com/"
@@ -50,6 +54,9 @@ def model(name, quiet=False):
     dst = CACHE / rel
     if dst.exists() and dst.stat().st_size > 1000:
         return dst
+    if os.environ.get("MARKETING_TEAM_OFFLINE"):
+        if not quiet: print(f"Not fetching {what} ({size}): MARKETING_TEAM_OFFLINE is set.", file=sys.stderr)
+        return None
     print(f"Fetching {what} ({size}, {lic}), once...", file=sys.stderr)
     CACHE.mkdir(parents=True, exist_ok=True)
     tmp = CACHE / (Path(url).name + ".part")
@@ -79,6 +86,20 @@ def model(name, quiet=False):
         return None
 
 
+def imread(path, flags=1):
+    """cv2.imread, for any file name. On Windows OpenCV can't open a path with Hindi or an accent in it, and doesn't say so."""
+    import cv2
+    try: return cv2.imdecode(np.fromfile(str(path), "u1"), flags)
+    except (OSError, cv2.error): return None
+
+
+def imwrite(path, im):
+    import cv2
+    ok, b = cv2.imencode(Path(path).suffix or ".png", im)
+    if not ok: fail(f"{path} could not be written")
+    Path(path).write_bytes(b.tobytes()); return True
+
+
 def read_json(path_or_text, is_text=False):
     try: return json.loads(path_or_text if is_text else Path(path_or_text).read_text(encoding="utf-8"))
     except json.JSONDecodeError as e: fail(f"{'the steps' if is_text else path_or_text} can't be read as JSON: {e.msg.lower()} at line {e.lineno}, character {e.colno}. A missing comma, quote or bracket is the usual cause")
@@ -102,7 +123,7 @@ def has_filter(name):
 
 
 def probe(path):
-    r = subprocess.run(["ffprobe", "-v", "error", "-show_format", "-show_streams", "-of", "json", str(path)], capture_output=True, text=True)
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_format", "-show_streams", "-of", "json", str(path)], capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode:
         fail(f"can't read {path}: {r.stderr.strip()[-200:]}")
     j = json.loads(r.stdout)

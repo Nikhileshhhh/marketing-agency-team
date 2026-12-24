@@ -147,5 +147,5 @@ Say so early, and offer the nearest thing:
 - **Separate things that look alike:** glass on glass, smoke, a crowd, very fast blur. Look at the stills. If the edge isn't clean, use a tint or a blur instead of a new background.
 - **Pin a title to a moving object** automatically. You can place it by hand in the overlay, second by second.
 - **Rescue focus or big blur.** Sharpening helps edges only.
-- **Speak other languages.** The built-in voices are for English. For another language, record a person, or use a connected voice tool.
+- **Speak other languages.** The built-in voices are for English. For another language, record a person, or use a connected voice tool. Then give `--language` to `final_check.py`, and type the captions with their times yourself: word times read from non-English speech are guesses.
 - **Change faces or bodies, swap faces, or copy voices.** We don't do these.

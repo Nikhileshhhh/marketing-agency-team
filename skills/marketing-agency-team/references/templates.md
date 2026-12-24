@@ -48,7 +48,7 @@ Must not look like: …
 
 `date,time,platform,id,job,caption,hashtags,link,ai_label,status`
 
-Status is one of: draft, approved, posted.
+Date as `2027-01-17`, time as `18:30` in the audience's own time zone. Job is reach, trust or act. Status is one of: draft, approved, posted. A gap left open on purpose has only a date, a time and a status.
 
 ## `review.md`
 

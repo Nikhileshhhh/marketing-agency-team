@@ -207,7 +207,7 @@ def step(a, S, s, base):
         for x0, y0, x1, y1 in s.get("boxes", []): m[int(y0 * h):int(math.ceil(y1 * h)), int(x0 * w):int(math.ceil(x1 * w))] = 1
         for x, y, r in s.get("spots", []): cv2.circle(m, (int(x * w), int(y * h)), max(1, int(r * min(h, w))), 1, -1)
         for p in s.get("polygons", []): cv2.fillPoly(m, [np.int32(np.array(p) * [w, h])], 1)
-        if s.get("mask"): m |= (cv2.resize(cv2.imread(str(base / s["mask"]), 0), (w, h)) > 127).astype("u1")
+        if s.get("mask"): m |= (cv2.resize(M.imread(str(base / s["mask"]), 0), (w, h)) > 127).astype("u1")
         if not m.any(): M.fail("heal: nothing was marked")
         if m.mean() > .35: note = f"WARN  that hole is {m.mean():.0%} of the picture; what fills it is invented"
         a = heal(a, m)
@@ -289,7 +289,7 @@ def main():
         try: im, note = step(im, S, s, base)
         except KeyError as e: M.fail(f"step {i + 1} ({s['do']}) needs {e}. See --help-edit")
         print(f"  {s['do']}" + (f": {note}" if note else ""))
-    write(a.out, im, S["alpha"]); out = Path(a.out); hh = 900; f = lambda q: cv2.resize(q, (round(hh * q.shape[1] / q.shape[0]), hh), interpolation=cv2.INTER_AREA); cv2.imwrite(str(out.with_name(out.stem + "-before-after.png")), np.hstack([f(before), np.full((hh, 14, 3), 255, "u1"), f(on_check(im, S["alpha"]))])); print(f"{out}: {im.shape[1]}x{im.shape[0]}. Look at {out.with_name(out.stem + '-before-after.png')}, then run final_check.py on it.")
+    write(a.out, im, S["alpha"]); out = Path(a.out); hh = 900; f = lambda q: cv2.resize(q, (round(hh * q.shape[1] / q.shape[0]), hh), interpolation=cv2.INTER_AREA); M.imwrite(str(out.with_name(out.stem + "-before-after.png")), np.hstack([f(before), np.full((hh, 14, 3), 255, "u1"), f(on_check(im, S["alpha"]))])); print(f"{out}: {im.shape[1]}x{im.shape[0]}. Look at {out.with_name(out.stem + '-before-after.png')}, then run final_check.py on it.")
 
 
 if __name__ == "__main__": main()

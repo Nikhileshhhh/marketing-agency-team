@@ -215,7 +215,7 @@ def main():
     if a.clean:
         y, how, snr = cleaned(a.clean, out); heard = M.listen(y, M.SR) or []
         words = align([w for l in lines for w in l[0].split()], heard) if lines else heard
-        Path(out.with_suffix(".words.json")).write_text(json.dumps(words, ensure_ascii=False, indent=0))
+        Path(out.with_suffix(".words.json")).write_text(json.dumps(words, ensure_ascii=False, indent=0), encoding="utf-8")
         print(f"{out}: {len(y) / M.SR:.2f} s, {how} (signal about {snr:.0f} dB above the noise).\nHeard: {' '.join(h['w'] for h in heard)}")
         if lines:
             for w, h in compare(spoken(" ".join(l[0] for l in lines)), heard, names): print(f"  WARN  the script says \"{w}\"; the recording says \"{h}\"")
@@ -243,7 +243,7 @@ def main():
         for w, g in miss: bad += 1; print(f"  FAIL  \"{w}\" was heard as \"{g}\". Reword the line, or teach it with --names.")
     y = np.zeros(int((t + 0.15) * sr), "f4")
     for s, x in track: i = int(s * sr); y[i:i + len(x)] += x[:len(y) - i]
-    y = polish(y, sr, out); Path(out.with_suffix(".words.json")).write_text(json.dumps(words, ensure_ascii=False, indent=0))
+    y = polish(y, sr, out); Path(out.with_suffix(".words.json")).write_text(json.dumps(words, ensure_ascii=False, indent=0), encoding="utf-8")
     wpm = len(words) / max(1e-3, sum(len(x) for _, x in track) / sr) * 60
     print(f"{out}: {len(y) / M.SR:.2f} s, voice '{a.voice}', {wpm:.0f} words a minute. Checks: {bad} word(s) lost.")
     if wpm > 190: print("  WARN  that is fast for an ad. Cut words before you raise the pace.")

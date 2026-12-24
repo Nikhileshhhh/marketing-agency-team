@@ -9,7 +9,7 @@ Read `brief.md`, `copy.json` and `brand-pack.md`, then `references/design-playbo
 1. **Plan in words first.** For each frame: what's biggest, where the eye goes next, what's left out. Name the colours and typeface, and why *this* subject calls for them. If the plan would suit any other brand, change it before you build.
 2. **Get the real type and pictures.** Fetch fonts with `get_font.py`. Use the brand's own photos, screenshots and logo files before anything else. Draw simple things as SVG, using the subject's own shapes. Never fake a product photo, a screenshot or a logo. If a picture is missing and can't be drawn honestly, choose a composition that doesn't need it, or ask for it.
 3. **Build** one HTML file of frames from `assets/post-starter.html`. It gives you frames and nothing else, on purpose: the look must come from the brief. `assets/example/posts.html` shows the level of finish to aim for, and how a drawing can run on across slides. Its look belongs to that made-up brand, so don't reuse it.
-4. **Render and look.** Run `render_posts.py`, open `contact-sheet.png`, then each PNG at full size. Really look. Fix every FAIL, and treat each WARN as a question.
+4. **Render and look.** Run `render_posts.py` with `--copy copy.json <id>`, so a mistyped price is found by the script and not by a customer. Open `contact-sheet.png`, then each PNG at full size. Really look. Fix every FAIL, and treat each WARN as a question.
 5. **Do a second pass.** The first render is a draft. Ask: what is the weakest frame? What can I remove? Is the big thing big enough? (It almost never is.) Change it and render again.
 
 Set the copy exactly as written. If it doesn't fit, tell the copywriter or change the layout; don't quietly shrink or trim it.

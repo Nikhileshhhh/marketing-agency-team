@@ -18,6 +18,8 @@ One mind writing, designing and judging its own work goes easy on itself. Good a
 
 Look for a `brand-pack.md`: attached, in the project, or in the working folder. If there is one, read it and its playbook section, and don't ask for anything it already answers.
 
+Then look in `marketing/campaigns/`. If the job continues one that's there ("make the next post", "change the price on that reel"), read its `brief.md`, `copy.json` and `review.md` and pick up from the last finished step. A changed fact goes into the brand pack and `copy.json` first, and then into every file that shows it.
+
 If there isn't, ask once, all together, with a question card if you have one. These five are enough:
 
 1. What do you sell or do? A link or a photo is the best answer.
@@ -30,7 +32,7 @@ If they only want one thing edited ("brighten this photo", "cut this video"), sk
 
 **Check the facts before anyone builds on them.** `check_copy.py --facts "their message"` finds weekdays that don't match their dates. Read prices, times, names and places yourself. If two facts disagree and you can't ask, make **one** version that is true either way ("17 January", without the weekday) and put the question at the top of your message. Don't build a second set for a maybe.
 
-If they skip some, choose sensibly, say what you assumed in one line, and carry on. Then copy `<skill>/assets/brand-pack-template.md` to `marketing/brand-pack.md` and fill it in. Unknown stays blank. Never fill a gap in *proof* with something that sounds likely.
+If they skip some, choose sensibly, say what you assumed in one line, and carry on. Then copy `<skill>/assets/brand-pack-template.md` to `marketing/brand-pack.md` and fill it in. Unknown stays blank. Never fill a gap in *proof* with something that sounds likely. Put every price, offer, rating and date they gave you in `proof`, with where it came from ("told us, 12 January"): the checks compare the finished work with that list, and a price that isn't on it is stopped.
 
 ## 2. Size the job
 
@@ -74,6 +76,7 @@ The order:
 4. **Stop.** Show the three ideas in plain words, with your recommendation. Get a choice.
 5. **creative-director** → `brief.md` for the chosen idea. After this, a change goes into the brief first and then into the work.
 6. **copywriter** → `copy.json`, checked with `check_copy.py`. Words are settled before design, because designers set them exactly.
+   Designs and films are then built with `--copy copy.json <id>`, which finds a price, date or line that changed on its way to the picture.
 7. **At the same time:** designer → `posts/`, photo-editor → `photos/`, video-producer or video-editor → `video/`, sound-designer → `audio/` (voice and music before the final cut, because cuts land on beats), media-buyer → `ads.md`, social-manager → `calendar.csv`, lifecycle-marketer, search-specialist. Only those the brief calls for.
 8. **The gate** (section 5), then **reviewer** → `review.md`. A fresh agent, never one that made the work. Send each problem back to its owner, then review again. After two rounds, bring what's left to the person instead of looping.
 9. **Stop.** Show the finished work.
@@ -94,12 +97,14 @@ The order:
 
 Every finished file goes through all four, in order, every time, however small the job and however late it is.
 
-1. **Measure.** `final_check.py` on each film and photo; the checks inside `render_posts.py` and `check_copy.py` for designs and words. A FAIL goes back to its owner. Nothing ships with one open.
+1. **Measure.** `final_check.py` on each film and photo; `render_posts.py … --copy` for designs; `check_copy.py` for words, with `--calendar` if there's a plan. A FAIL goes back to its owner. Nothing ships with one open. If a check is wrong about something, say why in `review.md`; don't reword true work to please it.
 2. **Look.** Open the check sheet, then the file itself: first frame, both sides of every cut, last frame; for pictures, full size and then thumb size. A script can say it isn't broken. Only looking says it's good.
 3. **Strangers' eyes.** The reviewer judges it cold, against the brief and against `craft-standard.md`: would the best in this trade put their name on it? Name the weakest thing in it, even if it passes.
 4. **Fix the weakest thing**, and run steps 1 and 2 again on what changed.
 
 Report what was really checked. If something couldn't be checked here (you can't hear; a link wouldn't open; a model couldn't be downloaded), say so in a line, and say how the person can check it.
+
+**Work in another language** gets less help from the scripts. The claim check and the speech reader know English only, and they say so instead of passing it. Go through the promises, prices and superlatives yourself, and name the native reader or listener the person still needs.
 
 ## 6. Tools
 
@@ -108,10 +113,10 @@ Run these from the campaign folder as `python <skill>/scripts/<name>.py …`. Ea
 | Script | Does |
 |---|---|
 | `check_setup.py` | what works on this computer. Run it once before the first photo, video or sound job; `--fetch` gets what's missing |
-| `check_copy.py copy.json --brand …` | length limits, banned words, unproven claims, wrong weekdays, machine-sounding phrases |
+| `check_copy.py copy.json --brand …` | length limits, banned words, prices and promises without proof, invented-looking quotes, wrong weekdays, machine-sounding phrases. `--calendar calendar.csv` checks the posting plan too |
 | `get_font.py "Family" --weights 400 800` | fetches an open-licence typeface, including Indian and other scripts |
-| `render_posts.py posts.html --brand … --out posts` | HTML frames → PNGs, a phone-size contact sheet, and checks on size, contrast and cut-off text |
-| `render_video.py film.html --brand … --out video/reel.mp4` | HTML animation → MP4, stills, the same checks |
+| `render_posts.py posts.html --brand … --copy copy.json 01 --out posts` | HTML frames → PNGs, a phone-size contact sheet, and checks on size, contrast, cut-off text, and that the words and prices are the approved ones |
+| `render_video.py film.html --brand … --copy copy.json 02 --out video/reel.mp4` | HTML animation → MP4, stills, the same checks |
 | `edit_image.py photo.jpg --do edit.json --out out.jpg` | light, colour, straighten, remove things, cut out, new background, crop, place artwork |
 | `study.py` | watches a reference, finds the best moments in raw footage, drafts a matching edit, tightens talk, compares two films |
 | `edit_video.py edit.json --out video/film.mp4` | cuts footage and photos: 26 transitions, speed changes, following the subject, words behind a moving subject, new or brand-coloured backgrounds, captions, titles, full sound mix |
@@ -121,7 +126,7 @@ Run these from the campaign folder as `python <skill>/scripts/<name>.py …`. Ea
 
 How to use the editing tools well is in `references/editing-playbook.md` and `references/sound-playbook.md`.
 
-They need Python; video and sound also need `ffmpeg`. Claude's own workspace has both. Voice, cut-out, object removal, captions from speech and music use open models that download once from GitHub (about 760 MB for all of them, each only when first needed). If this workspace can't reach GitHub, everything else still works: say what's missing and carry on with the rest.
+They need Python (`python3` on some computers); video and sound also need `ffmpeg`. Claude's own workspace has both. Voice, cut-out, object removal, captions from speech and music use open models that download once from GitHub (about 760 MB for all of them, each only when first needed). **On the person's own computer, ask before the first one:** say what it's for and how big it is, because it's their disk and maybe their phone's data. `check_setup.py` lists the sizes, and `MARKETING_TEAM_OFFLINE=1` stops any download. Footage nobody speaks in doesn't need the speech reader: `study.py --raw … --no-words`. If this workspace can't reach GitHub, everything else still works: say what's missing and carry on with the rest.
 
 If the Digital Marketing Pro plugin is installed too, let its agents do research, search, media, email and reporting if the person prefers them. Keep this skill's makers and reviewer, because that plugin has no one who makes finished pictures, films or sound. Hand work over through the same campaign folder.
 

@@ -5,7 +5,9 @@ Each frame is an element with class "frame":
   <section class="frame" data-name="01-hook" data-w="1080" data-h="1350" data-safe="feed">
 data-safe: feed | story | reel | reel-ad | none.  Decorative text: data-decor.  Text meant to run off the edge: data-bleed.
 
-  python render_posts.py posts.html --brand brand-pack.md --out out/posts
+  python render_posts.py posts.html --brand brand-pack.md --copy copy.json 01 --out out/posts
+
+--copy compares the words on the pictures with the approved words of those items (all that fit, if you name none).
 """
 import argparse, io, math, sys
 from pathlib import Path
@@ -16,6 +18,7 @@ import _studio as S
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("html"); a.add_argument("--out", required=True); a.add_argument("--brand")
+    a.add_argument("--copy", nargs="+", metavar=("copy.json", "ID"), help="the approved words, and which items these are")
     a.add_argument("--scale", type=float, default=1, help="2 for print or very large screens")
     a.add_argument("--only", nargs="*", help="render just these data-names")
     a.add_argument("--jpg", action="store_true", help="also write JPEGs for apps that reject PNG")
@@ -25,7 +28,7 @@ def main():
     from playwright.sync_api import sync_playwright
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     css = S.brand_css(S.load_brand(a.brand))
-    findings, made = [], []
+    findings, made, seen = [], [], {}
     with sync_playwright() as p:
         br, pg = S.open_browser(p, 1400, 2000, a.scale)
         if css:
@@ -53,9 +56,10 @@ def main():
             im = Image.open(io.BytesIO(png)).convert("RGB")
             if a.jpg:
                 im.save(out / f"{name}.jpg", quality=93)
-            made.append((name, im))
+            made.append((name, im)); seen[name] = info["items"]
             findings += S.lint(info, bare, f.get_attribute("data-safe") or "feed", name)
         br.close()
+    if a.copy and not a.only: findings += S.match_copy(seen, a.copy)
     # Contact sheet: each frame at the width it has on a phone, then as a profile-grid thumbnail.
     pw, gap, cols = 390, 24, min(4, len(made))
     hs = [round(im.height * pw / im.width) for _, im in made]

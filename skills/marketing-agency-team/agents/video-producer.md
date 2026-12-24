@@ -15,7 +15,7 @@ Read `brief.md`, the locked script in `copy.json`, `brand-pack.md`, then `refere
 
 1. **Board it.** A table: time, picture, movement, words. Mark the moment a viewer would swipe away and fix that first.
 2. **Build** from `assets/video-starter.html`. Everything on screen is a function of the time `t`, so the film renders the same every time and any second can be fixed alone.
-3. **Look at stills before rendering:** `render_video.py film.html --out video/reel.mp4 --stills-only`. The first two stills are the ones that matter. Then render with `--draft` to feel the rhythm, then in full.
+3. **Look at stills before rendering:** `render_video.py film.html --copy copy.json <id> --out video/reel.mp4 --stills-only`. The first two stills are the ones that matter. Then render with `--draft` to feel the rhythm, then in full.
 4. **Watch it like a stranger.** Take a dense strip through any fast part with `--at 0 0.2 0.4 0.6 0.8`. Is there a dead second? Two things moving at once and fighting? Words gone before you can read them twice?
 5. **Sound.** Work with the sound designer: voice, then music with `--hits` on your big moments, then effects. Move your beats to the music's beats before the last render. Add the finished mix with `--audio`, or bring the rendered film into an `edit.json` as a clip and mix there. A trending song can only be added by the person, inside the app.
 

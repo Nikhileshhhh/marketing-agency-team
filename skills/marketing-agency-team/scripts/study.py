@@ -220,11 +220,11 @@ def tiles(rows, path, tw):
             X, Y = 6 + x * (tw + 6), 20 + y * (th + 24)
             if im is not None: q = cv2.resize(im, (tw, round(tw * im.shape[0] / im.shape[1])), interpolation=cv2.INTER_AREA)[:th]; O[Y:Y + q.shape[0], X:X + tw] = q
             cv2.putText(O, lab, (X, Y - 5), cv2.FONT_HERSHEY_SIMPLEX, .4, col, 1, cv2.LINE_AA)
-    cv2.imwrite(str(path), O); return str(path)
+    M.imwrite(str(path), O); return str(path)
 
 
 def study(path, out=None, words=True, quiet=False):
-    p = M.probe(path); fps = min(30, p["fps"] or 30); F = frames(path, p, fps); N = len(F); tl = Path(path).with_suffix(".timeline.json"); tl = json.loads(tl.read_text()) if tl.exists() and quiet else None
+    p = M.probe(path); fps = min(30, p["fps"] or 30); F = frames(path, p, fps); N = len(F); tl = Path(path).with_suffix(".timeline.json"); tl = json.loads(tl.read_text(encoding="utf-8")) if tl.exists() and quiet else None
     if tl and abs(tl["duration"] - p["v_duration"]) < .1: g, _ = signature(F); act = np.r_[0, np.abs(np.diff(g, axis=0)).mean((1, 2))]; tr = [{"at": int(round(c * fps)), "len": l, "type": k or "cut"} for c, k, l in zip(tl["cuts"], tl["transitions"], tl["transition_len"])]     # a film we cut ourselves: its own list is exact
     else: tr, act = transitions(F, fps)
     dur = p["v_duration"] or N / fps; ed = [0] + [t["at"] for t in tr] + [N]; S = []
@@ -259,7 +259,7 @@ def board(R, act, fps, path):
         r = min(range(3), key=lambda i: last[i])
         if last[r] < X(w["a"]): cv2.putText(O, w["w"], (X(w["a"]), 256 + 16 * r), 0, .38, (60, 40, 120), 1, cv2.LINE_AA); last[r] = X(w["a"]) + 8 * len(w["w"]) + 6
     for i in range(0, int(d) + 1, max(1, int(d / 20))): cv2.putText(O, f"{i}s", (X(i), H - 8), 0, .36, (110, 110, 110), 1, cv2.LINE_AA)
-    cv2.imwrite(str(path), O)
+    M.imwrite(str(path), O)
 
 
 def tell(R, out, path):
@@ -274,12 +274,12 @@ def tell(R, out, path):
 
 
 # ---------- raw footage ----------
-def raw(paths, out):
+def raw(paths, out, words=True):
     o = Path(out); o.mkdir(parents=True, exist_ok=True); all_, rep = [], []
     for path in paths:
         st = Path(path).stem
         if Path(path).suffix.lower() in STILL:
-            im = cv2.imread(str(path))
+            im = M.imread(str(path))
             if im is None: print(f"{path}: couldn't be opened"); continue
             x, y, why = E.subject(im); all_.append({"src": str(path), "photo": True, "in": 0, "len": 99, "score": 70, "colour": G.stats(cv2.resize(im, (240, 240))[..., ::-1]), "subject": [r3(x), r3(y), why], **framing(im), "action": 0, "move": "still", "shake": 0, "pan": 0, "tilt": 0, "zoom": 0, "flags": [], "size_px": [im.shape[1], im.shape[0]]}); print(f"{Path(path).name}: photo {im.shape[1]}x{im.shape[0]}"); continue
         p = M.probe(path); fps = min(12, p["fps"] or 12); F = frames(path, p, fps, budget=3e8); N = len(F); tr, _ = transitions(F, fps) if N > 6 else ([], 0); ed = [0] + [t["at"] for t in tr] + [N]; w = max(4, round(1.5 * fps)); hop = max(2, round(.5 * fps)); Q = []
@@ -303,7 +303,7 @@ def raw(paths, out):
             used.append(q)
         for q in sorted(used, key=lambda z: z["i"]):
             m = (q["i"] + q["j"]) / 2 / fps; im = big(path, p, m); im = F[int(m * fps)] if im is None else im; x, y, why = E.subject(im, cv2.resize(F[max(0, int(m * fps) - 2)], (im.shape[1], im.shape[0]))); f = framing(im); lo = max(e for e in ed if e <= q["i"]); hi = min(e for e in ed if e >= q["j"]); r = {"src": str(path), "in": r3(q["i"] / fps), "out": r3(q["j"] / fps), "room": [r3(lo / fps), r3(min(hi / fps, dl))], "score": round(q["score"] + (8 if f["faces"] else 0)), **{k: q[k] for k in ("pan", "tilt", "zoom", "shake", "action", "move", "flags")}, **f, "subject": [r3(x), r3(y), why], "colour": G.stats(F[q["i"]:q["j"]:3, ..., ::-1])}; all_.append(r); T.append((im, f"{len(all_) - 1}: {r['in']:.1f}s {r['score']} {' '.join(q['flags']) or q['move']}"[:34], (0, 0, 190) if q["flags"] else (30, 30, 30)))
-        a = sound(path, p) if p["audio"] else None; wd = p["w"] > p["h"]; per, tw = (5, 300) if wd else (7, 200)
+        a = sound(path, p, words) if p["audio"] else None; wd = p["w"] > p["h"]; per, tw = (5, 300) if wd else (7, 200)
         if T: tiles([T[i:i + per] for i in range(0, len(T), per)], o / f"{st}-moments.png", tw)
         bad = [f"{k} {np.mean([k in q['flags'] for q in Q]):.0%}" for k in ("soft", "shaky", "dark", "blown out") if Q and np.mean([k in q["flags"] for q in Q]) > .15]; info = {"src": str(path), "duration": r3(dl), "size": [p["w"], p["h"]], "fps": r3(p["fps"]), "hdr": bool(p["hdr"]), "rotated": p["rotation"], "faults": bad, "words": (a or {}).get("words", []), "said": (a or {}).get("said", ""), "sound": None if not a or a.get("silent") else {"lufs": a["lufs"], "peak": a["peak"]}}; rep.append(info)
         print(f"{Path(path).name}: {dl:.1f}s, {p['w']}x{p['h']} at {p['fps']:g} fps" + (", HDR (will be converted)" if p["hdr"] else "") + (f", {len(tr)} cuts already in it" if tr else "") + (f". Watch for: {', '.join(bad)}" if bad else "") + f". {len(T)} moments: {o / (st + '-moments.png')}" + (f"\n    says: {info['said'][:300]}" if info["said"] else ""))
@@ -313,9 +313,9 @@ def raw(paths, out):
 
 # ---------- the reference's shape, filled with the raw footage ----------
 def match(ref, rawf, out, size=None, music=None, bpm_words=True):
-    R, W = json.loads(Path(ref).read_text()), json.loads(Path(rawf).read_text()); Q = W["moments"]; base = Path(out).resolve().parent; base.mkdir(parents=True, exist_ok=True)
+    R, W = M.read_json(ref), M.read_json(rawf); Q = W["moments"]; base = Path(out).resolve().parent; base.mkdir(parents=True, exist_ok=True)
     if not Q: M.fail("no usable moments in the raw footage")
-    small = {f["src"]: min(f["size"]) < 700 for f in W["files"]}; B = json.loads(Path(music).read_text())["beats"] if music else None; used, clips = [], []; sz = size or ([1080, 1920] if R["size"][0] < R["size"][1] else [1920, 1080] if R["size"][0] > R["size"][1] else [1080, 1080]); act = sorted(z["action"] for z in R["shots"]); qa = sorted(q["action"] for q in Q); rank = lambda v, s: np.searchsorted(s, v) / max(1, len(s)); n = len(R["shots"]); t = 0.
+    small = {f["src"]: min(f["size"]) < 700 for f in W["files"]}; B = M.read_json(music)["beats"] if music else None; used, clips = [], []; sz = size or ([1080, 1920] if R["size"][0] < R["size"][1] else [1920, 1080] if R["size"][0] > R["size"][1] else [1080, 1080]); act = sorted(z["action"] for z in R["shots"]); qa = sorted(q["action"] for q in Q); rank = lambda v, s: np.searchsorted(s, v) / max(1, len(s)); n = len(R["shots"]); t = 0.
     ends = [s["end"] for s in R["shots"]]
     if B: e2 = [float(min(B, key=lambda b: abs(b - e))) if min(abs(b - e) for b in B) < .2 else e for e in ends[:-1]] + [ends[-1]]; ends = e2 if all(b - a > .15 for a, b in zip([0] + e2, e2)) else ends
     for i, (s, e) in enumerate(zip(R["shots"], ends)):
@@ -339,7 +339,7 @@ def match(ref, rawf, out, size=None, music=None, bpm_words=True):
         if s["to"] and s["to"]["type"] != "cut": m["to"] = {"type": s["to"]["type"], "dur": max(.1, s["to"]["dur"])}
         import os
         m["src"] = os.path.relpath(Path(m["src"]).resolve(), base); clips.append(m)
-    a = R["sound"] or {}; tp = a.get("tempo"); E_ = {"size": sz, "fps": 30, "clips": clips, "auto_sfx": True, "music": {"file": "audio/music.wav"}}; Path(out).write_text(json.dumps(E_, indent=1)); hits = [e for s, e in zip(R["shots"], ends) if s["to"] and s["to"]["type"] != "cut"][:3] or a.get("lifts", [])[:2]
+    a = R["sound"] or {}; tp = a.get("tempo"); E_ = {"size": sz, "fps": 30, "clips": clips, "auto_sfx": True, "music": {"file": "audio/music.wav"}}; Path(out).write_text(json.dumps(E_, indent=1), encoding="utf-8"); hits = [e for s, e in zip(R["shots"], ends) if s["to"] and s["to"]["type"] != "cut"][:3] or a.get("lifts", [])[:2]
     print(f"Draft edit: {out}. {n} shots, {ends[-1]:.2f}s, using {len(set(used))} of {len(Q)} moments.")
     for m, k in zip(clips, used): print(f"  {m['slot']:>2}  {m['dur']:5.2f}s  moment {k:<3} {Path(m['src']).name[:32]:<32} from {m.get('in', 0):6.2f}  {(m.get('to') or {}).get('type', 'cut')}")
     if len(set(used)) < len(used): print("  Some moments are used twice because there isn't enough different footage. Ask for more, or drop shots.")
@@ -379,7 +379,7 @@ def tighten(path, out, gap=.32, pad=.09, keep_um=False, size=None):
     clips, words, t = [], [], 0.
     for i, (a, b, ws) in enumerate(seg):
         a0 = max(a - pad, seg[i - 1][1] + .01 if i else 0, 0); b0 = min(b + pad + .05, (seg[i + 1][0] - .01) if i + 1 < len(seg) else p["v_duration"], p["v_duration"]); d = round((b0 - a0) * 30) / 30; clips.append({"src": os.path.relpath(Path(path).resolve(), Path(out).resolve().parent), "in": r3(a0), "dur": r3(d), "sound": 1.0, "speech": True, "clean": True, **({"zoom": 1.12} if i % 2 else {})}); words += [{"w": w["w"], "a": r3(w["a"] - a0 + t), "b": r3(min(w["b"] - a0, d) + t), "line": i} for w in ws]; t += d
-    o = Path(out); o.parent.mkdir(parents=True, exist_ok=True); wf = o.with_name(o.stem + ".words.json"); wf.write_text(json.dumps(words, ensure_ascii=False)); sz = size or ([1080, 1920] if p["h"] >= p["w"] else [1920, 1080]); o.write_text(json.dumps({"size": sz, "fps": 30, "clips": clips, "captions": {"words": wf.name, "style": "pop"}}, indent=1)); gone_ = ": " + ", ".join("%s at %.1fs" % (w["w"], w["a"]) for w in gone) if gone else ""; print(f"{out}: {p['v_duration']:.1f}s down to {t:.1f}s in {len(clips)} pieces; {len(gone)} hesitations removed{gone_}. Alternate pieces are framed 12% closer to hide the joins.\nSaid: {' '.join(w['w'] for w in words)}\nRead that through: cut repeated starts and anything off the point before rendering.")
+    o = Path(out); o.parent.mkdir(parents=True, exist_ok=True); wf = o.with_name(o.stem + ".words.json"); wf.write_text(json.dumps(words, ensure_ascii=False), encoding="utf-8"); sz = size or ([1080, 1920] if p["h"] >= p["w"] else [1920, 1080]); o.write_text(json.dumps({"size": sz, "fps": 30, "clips": clips, "captions": {"words": wf.name, "style": "pop"}}, indent=1), encoding="utf-8"); gone_ = ": " + ", ".join("%s at %.1fs" % (w["w"], w["a"]) for w in gone) if gone else ""; print(f"{out}: {p['v_duration']:.1f}s down to {t:.1f}s in {len(clips)} pieces; {len(gone)} hesitations removed{gone_}. Alternate pieces are framed 12% closer to hide the joins.\nSaid: {' '.join(w['w'] for w in words)}\nRead that through: cut repeated starts and anything off the point before rendering.")
 
 
 def compare(a, b, out):
@@ -393,18 +393,18 @@ def compare(a, b, out):
     for (v, y), x, t in zip(off, ca, ta):
         if v > .12: print(f"  the cut at {x:.2f}s has no partner (nearest {y:.2f}s)")
         elif tb[y].split('-')[0] != t.split('-')[0]: print(f"  at {x:.2f}s the reference uses {t}, yours reads as {tb[y]}")
-    A.pop("sheet", 0); json.dump({"rows": L, "movement": r3(cor)}, open(o / "compare.json", "w"), indent=1)
+    A.pop("sheet", 0); json.dump({"rows": L, "movement": r3(cor)}, open(o / "compare.json", "w", encoding="utf-8"), indent=1)
 
 
 def main():
-    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); a.add_argument("files", nargs="*"); a.add_argument("--out", default="study"); a.add_argument("--raw", action="store_true"); a.add_argument("--match"); a.add_argument("--with", dest="w"); a.add_argument("--music", help="the .beats.json of the new music"); a.add_argument("--size", help="1080x1920"); a.add_argument("--tighten"); a.add_argument("--keep-um", action="store_true"); a.add_argument("--compare", nargs=2); a.add_argument("--no-words", action="store_true"); a = a.parse_args()
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); a.add_argument("files", nargs="*"); a.add_argument("--out", default="study"); a.add_argument("--raw", action="store_true"); a.add_argument("--match"); a.add_argument("--with", dest="w"); a.add_argument("--music", help="the .beats.json of the new music"); a.add_argument("--size", help="1080x1920"); a.add_argument("--tighten"); a.add_argument("--keep-um", action="store_true"); a.add_argument("--compare", nargs=2); a.add_argument("--no-words", action="store_true", help="nobody speaks in it: skip the speech reader, and its 105 MB download"); a = a.parse_args()
     for f in a.files + [x for x in [a.match, a.w, a.music, a.tighten] + (a.compare or []) if x]:
         if not Path(f).exists(): M.fail(f"{f} doesn't exist")
     if a.match: match(a.match, a.w or M.fail("--match needs --with raw.json"), a.out, [int(v) for v in a.size.split("x")] if a.size else None, a.music)
     elif a.tighten: tighten(a.tighten, a.out, keep_um=a.keep_um, size=[int(v) for v in a.size.split("x")] if a.size else None)
     elif a.compare: compare(*a.compare, a.out)
     elif not a.files: M.fail("give a video to study")
-    elif a.raw: raw(a.files, a.out)
+    elif a.raw: raw(a.files, a.out, not a.no_words)
     else:
         for f in a.files:
             if Path(f).suffix.lower() in STILL: M.fail(f"{Path(f).name} is a photo. Use edit_image.py --look for one photo, or --raw to list it with footage")

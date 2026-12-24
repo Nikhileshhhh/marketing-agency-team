@@ -3,7 +3,12 @@ variables, and the checks that catch what a tired eye misses at phone size."""
 import base64, io, json, os, re, shutil, sys
 from pathlib import Path
 
-PLACEHOLDER = re.compile(r"lorem ipsum|\bTBD\b|\bTODO\b|\[(your|insert|name|brand|price|date|link)[^\]]*\]|XX+%?|example\.com", re.I)
+for _s in (sys.stdout, sys.stderr):      # a Windows pipe uses an old code page that has no ₹ and no Hindi
+    if hasattr(_s, "reconfigure"): _s.reconfigure(encoding="utf-8", errors="replace")
+
+# TBD, TODO and XX count only in capitals and on their own: "todo" is Spanish for "all", and XXL is a size.
+PLACEHOLDER = re.compile(r"(?i:lorem ipsum)|\b(?:TBD|TODO)\b|(?i:\[(?:your|insert|name|brand|price|date|link)[^\]]*\])|(?<![A-Za-z])XX+(?![A-Za-z])%?|(?i:\bexample\.com\b)|<(?i:your|insert|name|brand|price|date|link|phone|address|city)\b[^<>\n]{0,30}>")
+MERGE = re.compile(r"\{\{?\s*[A-Za-z_][\w .|'\"-]*\}?\}")      # {first_name}: right in a mailing tool, wrong anywhere else
 
 
 def fail(msg):
@@ -209,6 +214,39 @@ def check_dates(text, today=None):
             if date.weekday() != day:
                 near = min((date + dt.timedelta(days=k) for k in range(-3, 4)), key=lambda z: (z.weekday() != day, abs((z - date).days))); out.append(("FAIL", f'"{said}": {date.day} {date:%B %Y} is a {DAYS[date.weekday()].capitalize()}. {DAYS[day].capitalize()} is the {near.day}{"th" if 10 < near.day % 100 < 14 else {1: "st", 2: "nd", 3: "rd"}.get(near.day % 10, "th")}. Ask which one is right'))
             elif date < today: out.append(("WARN", f'"{said}" has already passed'))
+    return out
+
+
+def match_copy(frames, spec, whole=True):
+    """The words on the pictures against the words that were approved. frames: {name: COLLECT items}. spec: [copy.json, item ids...].
+    whole=False (a film seen in stills) looks only for figures nobody approved, because a line may fall between two stills."""
+    try: items = json.loads(Path(spec[0]).read_text(encoding="utf-8"))["items"]
+    except (OSError, ValueError, KeyError, TypeError) as e: fail(f"{spec[0]} is not the expected shape: {e}")
+    ids = [str(x) for x in spec[1:]]; unknown = [x for x in ids if x not in [str(it.get("id")) for it in items]]
+    if unknown: fail(f"{spec[0]} has no item {', '.join(unknown)}")
+    flat = lambda v: [str(x) for x in (v if isinstance(v, list) else [v] if v else [])]
+    words = lambda t: re.findall(r"[₹$€£]?\d(?:[\d,.:]*\d)?[%°+]?|[^\W\d_][\w'’\u0900-\u0dff\u200c\u200d]*", t.lower().replace("’", "'").replace("₹ ", "₹"))
+    squash = lambda t: re.sub(r"\s+", "", t.lower().replace("’", "'"))
+    on = {n: " ".join(i["text"] for i in its) for n, its in frames.items()}; have = {n: (set(words(t)), squash(t)) for n, t in on.items()}; out, used = [], []
+    def missing(line): return min(([w for w in words(line) if w not in ws and w not in sq] for ws, sq in have.values()), key=len, default=[])
+    for it in items:
+        lines = [l for l in flat(it.get("overlay")) if words(l)]; gaps = [(l, missing(l)) for l in lines]; hit = sum(not g for _, g in gaps)
+        if ids and str(it.get("id")) not in ids or not ids and hit * 2 < max(1, len(lines)): continue
+        used.append(it)
+        if whole: out += [("FAIL" if ids else "WARN", f"[item {it.get('id')}] copy.json says \"{l[:60]}\", but no picture shows all of it. Not found: {', '.join(g[:6])}" + ("" if ids else f". If these pictures aren't item {it.get('id')}, name the ones they are: --copy copy.json 01")) for l, g in gaps if g]
+    if not used: return [("WARN", f"none of the items in {spec[0]} match these pictures, so the words were not compared. Name the item: --copy {spec[0]} 01")]
+    ok = " ".join(l for it in used for k, v in it.items() if k not in ("id", "platform", "claims") for l in flat(v)); okw, oksq = set(words(ok)), squash(ok)
+    def figure(w): m = re.fullmatch(r"([₹$€£]?)(\d[\d,]*(?:\.\d+)?)([%°+]?)", w); return m and ((m[1], m[3]), float(m[2].replace(",", "")))
+    known = {}; counting = []
+    for w in okw:
+        if figure(w): known.setdefault(figure(w)[0], []).append(figure(w)[1])
+    for n, its in frames.items():
+        extra = [w for i in its if not i["deco"] for w in words(i["text"]) if w not in okw]; num = [w for w in extra if re.search(r"\d", w)]; rest = [w for w in extra if not re.search(r"\d", w) and w not in oksq]
+        if not whole:      # in a film a number may be on its way from one approved figure to another: 41° falling to 4°
+            q = [w for w in num if figure(w) and len(known.get(figure(w)[0], [])) > 1 and min(known[figure(w)[0]]) < figure(w)[1] < max(known[figure(w)[0]])]; counting += q; num = [w for w in num if w not in q]
+        if num: out.append(("FAIL", f"[{n}] shows {', '.join(dict.fromkeys(num))}, which isn't in copy.json. A wrong price or date costs more than any other mistake"))
+        if rest and whole: out.append(("WARN", f"[{n}] has words that aren't in copy.json: {', '.join(dict.fromkeys(rest))[:90]}. Add them there, or mark them data-decor"))
+    if counting: out.append(("WARN", f"[film] {', '.join(dict.fromkeys(counting))} fall between figures in copy.json. Right if a number is counting; wrong if one of them stands still"))
     return out
 
 

@@ -384,7 +384,7 @@ def main():
     if a.cmd == "sfx":
         for n in SFX if a.names == ["all"] else a.names: y = sfx(n, a.seed); M.save(Path(a.out) / f"{n}.wav", y); print(f"{Path(a.out) / n}.wav  {len(y) / SR:.2f} s")
         return
-    y, info = music(a.style, a.length, [float(h) for h in a.hits.split(",") if h], a.seed, end=a.end, bpm=a.bpm); M.save(a.out, y); Path(a.out).with_suffix(".beats.json").write_text(json.dumps(info))
+    y, info = music(a.style, a.length, [float(h) for h in a.hits.split(",") if h], a.seed, end=a.end, bpm=a.bpm); M.save(a.out, y); Path(a.out).with_suffix(".beats.json").write_text(json.dumps(info), encoding="utf-8")
     print(f"{a.out}: {a.length:g} s, {a.style}, {info['bpm']} bpm. Lifts at {info['lifts']} s, last chord at {info['final_chord']} s." + (f" Your moments miss the beat by {info['hits_missed_by_ms']} ms." if info["hits_missed_by_ms"] else ""))
 
 

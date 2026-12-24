@@ -55,8 +55,8 @@ def main():
         if n in names:
             (out / f"LICENSE-{slug}.txt").write_bytes(tar.extractfile(names[n]).read())
     f = out / "fonts.css"
-    old = [l for l in f.read_text().splitlines() if f'"{a.family}"' not in l] if f.exists() else []
-    f.write_text("\n".join(old + css) + "\n")
+    old = [l for l in f.read_text(encoding="utf-8").splitlines() if f'"{a.family}"' not in l] if f.exists() else []
+    f.write_text("\n".join(old + css) + "\n", encoding="utf-8")
     print(f'{a.family}: {", ".join(got)} -> {f}')
 
 

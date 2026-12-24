@@ -175,7 +175,7 @@ class Clip:
             if s.want: import edit_image as I, _matte as X; m = I.subject_mask(a, c.get("subject_box"), c.get("keep", "all")); s.mat = m; s.bd = X.Backdrop(c["backdrop"], [a], [m], s.base, (s.W, s.H)) if c.get("backdrop") else None
             return s
         lo, hi = max(0, min(s.ts)), min(s.p["v_duration"], max(s.ts)); s.sf = min(60, s.p["fps"] or 30); plan = Path(f"{s.tmp}/plan{s.i}.json")
-        if plan.exists(): q = json.loads(plan.read_text()); s.path_xy, s.why, lt = q["xy"], q["why"], q["lut"]
+        if plan.exists(): q = json.loads(plan.read_text(encoding="utf-8")); s.path_xy, s.why, lt = q["xy"], q["why"], q["lut"]
         else:
             samp = s.small(lo, hi)
             if not len(samp): M.fail(f"clip {s.i + 1}: couldn't read any picture from {c['src']}")
@@ -184,7 +184,7 @@ class Clip:
             else:
                 view = min(1, (s.W / s.H) / (s.p["w"] / s.p["h"]) / zmax); xy, s.why = E.follow(samp, 12, view); src = np.array([lo + k[0] for k in xy]); scr = np.interp(src, *zip(*sorted(zip(s.ts, [n / s.fps for n in range(n0, n1 + 1)])))); s.path_xy = [[float(t), k[1], k[2]] for t, k in zip(scr, xy)]
                 if c.get("reverse"): s.path_xy = [[s.dur - k[0], *k[1:]] for k in s.path_xy[::-1]]
-            plan.write_text(json.dumps({"xy": s.path_xy, "why": s.why, "lut": lt}))
+            plan.write_text(json.dumps({"xy": s.path_xy, "why": s.why, "lut": lt}), encoding="utf-8")
         sw, sh = s.p["w"], s.p["h"]; k = max(s.W * zmax / sw, s.H * zmax / sh); k = min(1, k); vf = []
         if s.p["hdr"]: vf.append(M.HDR_FIX)
         vf.append(f"fps={s.sf}")
@@ -424,7 +424,7 @@ class Film:
         if ed.get("overlay"): L.append(Layer(p, s.base / ed["overlay"], W, H, css))
         c = ed.get("captions")
         if c:
-            words = json.loads((s.base / c["words"]).read_text()) if isinstance(c["words"], str) else c["words"]; st = c.get("style", "pop"); box = c.get("box") or ("rgba(0,0,0,.72)" if st == "block" else "transparent"); fam = c.get("font"); fam = f'"{fam}",sans-serif' if fam else "var(--f-display,Inter),Inter,Arial,sans-serif"
+            words = M.read_json(s.base / c["words"]) if isinstance(c["words"], str) else c["words"]; st = c.get("style", "pop"); box = c.get("box") or ("rgba(0,0,0,.72)" if st == "block" else "transparent"); fam = c.get("font"); fam = f'"{fam}",sans-serif' if fam else "var(--f-display,Inter),Inter,Arial,sans-serif"
             fonts = f'<link rel=stylesheet href="{(s.base / ed["fonts"]).resolve().as_uri()}">' if ed.get("fonts") else ""; k = W / 1080
             pg = CAPTION_PAGE % dict(fonts=fonts, W=W, H=H, L=int(W * .07), R=int(W * .13), Y=int(H * s.caption_y(words, c)), font=fam, size=int(c.get("size", 76) * k), color=c.get("color", "#fff"), hot=c.get("hot", "#ffd400"), box=box, cls="b" if box != "transparent" else "", tt="text-transform:uppercase" if c.get("upper") else "",
                 shadow="" if box != "transparent" else f"text-shadow:0 0 {int(14 * k)}px rgba(0,0,0,.55),0 {int(3 * k)}px {int(5 * k)}px rgba(0,0,0,.6);-webkit-text-stroke:{max(1, int(9 * k))}px rgba(0,0,0,.88);paint-order:stroke fill", groups=json.dumps(groups(words, c.get("at", 0), c.get("max", 4)), ensure_ascii=False), style=st, safe=ed.get("safe", "reel"))
@@ -496,7 +496,9 @@ def mixdown(F, out):
         rate = d / c.dur
         if abs(rate - 1) > .01: y = M.ff("-f", "f32le", "-ar", SR, "-ac", 2, "-i", "-", "-af", (f"rubberband=tempo={clamp(rate, .1, 10):.4f}" if M.has_filter("rubberband") else f"atempo={rate:.4f}") if .5 <= rate <= 2 else f"asetrate={SR * rate:.0f},aresample={SR}", "-ac", 2, "-f", "f32le", "-", inp=x.astype("<f4").tobytes()).stdout; x = np.frombuffer(y, "<f4").reshape(-1, 2).copy()
         q = min(len(x) // 2, int(.025 * SR)); w = np.sin(np.linspace(0, np.pi / 2, q))[:, None]; x[:q] *= w; x[-q:] *= w[::-1]; put(voice if c.c.get("speech") else clips, x, t - le, g)
-    for v in ed.get("voice", []): put(voice, M.load(str(F.base / v["file"])), float(v.get("at", 0)), M.db(v.get("gain", 0)))
+    for v in ed.get("voice", []):
+        x = M.load(str(F.base / v["file"])); at = float(v.get("at", 0)); put(voice, x, at, M.db(v.get("gain", 0))); over = at + len(x) / SR - F.dur
+        if over > .15: log.append(("WARN", f"{v['file']} runs {over:.1f}s past the end of the film, so its last words are cut off. Make the clips longer or the script shorter"))
     # Where someone is speaking the music steps back, a little early, and returns slowly.
     e = np.sqrt(np.convolve((voice ** 2).mean(1)[::48], np.ones(60) / 60, "same")); talk = (e > .008).astype("f8"); fr = SR // 48; k = int(.35 * fr); talk = np.convolve(talk, np.ones(2 * k + 1), "same") > 0; g = np.zeros(len(talk)); v = 0.
     for i, z in enumerate(np.roll(talk, -int(.05 * fr))): v += ((1. if z else 0.) - v) * (1 - math.exp(-1 / (fr * (.07 if z else .4)))); g[i] = v
@@ -550,7 +552,7 @@ def sheet(F, out):
     im = np.full((len(rows) * (th + 26) + 6, 8 * (tw + 8) + 8, 3), 205, "u1")
     for r, row in enumerate(rows):
         for q, (t, l) in enumerate(row): x, y = 8 + q * (tw + 8), 22 + r * (th + 26); im[y:y + th, x:x + tw] = cv2.resize(got[(t, l)], (tw, th), interpolation=cv2.INTER_AREA); cv2.putText(im, f"{l} {t:.2f}s", (x, y - 6), cv2.FONT_HERSHEY_SIMPLEX, .42, (20, 20, 20), 1, cv2.LINE_AA)
-    cv2.imwrite(str(out), im); return find
+    M.imwrite(str(out), im); return find
 
 
 def main():
@@ -572,11 +574,11 @@ def main():
             else:
                 import multiprocessing as mp
                 with ProcessPoolExecutor(w, mp_context=mp.get_context("spawn")) as ex: parts = list(ex.map(part, jobs))
-            Path(tmp, "l.txt").write_text("".join(f"file '{p}'\n" for p in parts)); vid = f"{tmp}/v.mp4"; M.ff("-f", "concat", "-safe", 0, "-i", f"{tmp}/l.txt", "-c", "copy", vid)
+            Path(tmp, "l.txt").write_text("".join(f"file '{Path(p).name}'\n" for p in parts), encoding="utf-8"); vid = f"{tmp}/v.mp4"; M.ff("-f", "concat", "-safe", 0, "-i", f"{tmp}/l.txt", "-c", "copy", vid)
         M.ff("-i", vid, "-i", snd, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-t", f"{F.dur:.4f}", "-movflags", "+faststart", out)
         if a.sound_only: os.unlink(vid)
-        tl = {"duration": round(F.dur, 3), "size": F.ed["size"], "fps": F.fps, "clips": [{"at": round(t, 3), "dur": round(c.dur, 3), "src": c.c["src"], "in": c.a, "framed_on": getattr(c, "why", None)} for t, c in zip(F.at, F.clips)], "cuts": F.cuts, "transitions": [t and t["type"] for t in F.tr][:-1], "transition_len": [t and round(t["dur"], 3) or 0 for t in F.tr][:-1], "sfx": info["sfx"], "loudness_target": F.ed.get("loudness", -14), "speech": info.get("speech", False), "script": " ".join(w["w"] for w in json.loads((F.base / F.ed["captions"]["words"]).read_text())) if isinstance((F.ed.get("captions") or {}).get("words"), str) else ""}
-        out.with_suffix(".timeline.json").write_text(json.dumps(tl, indent=1)); print(f"Film: {out}  " + ("no sound" if info["silent"] else f"sound {info['lufs']:.1f} LUFS, peak {info['peak']:.1f} dB, {len(info['sfx'])} effects")); [print(f"  {l}  {m}") for l, m in info["log"]]
+        tl = {"duration": round(F.dur, 3), "size": F.ed["size"], "fps": F.fps, "clips": [{"at": round(t, 3), "dur": round(c.dur, 3), "src": c.c["src"], "in": c.a, "framed_on": getattr(c, "why", None)} for t, c in zip(F.at, F.clips)], "cuts": F.cuts, "transitions": [t and t["type"] for t in F.tr][:-1], "transition_len": [t and round(t["dur"], 3) or 0 for t in F.tr][:-1], "sfx": info["sfx"], "loudness_target": F.ed.get("loudness", -14), "speech": info.get("speech", False), "script": " ".join(w["w"] for w in M.read_json(F.base / F.ed["captions"]["words"])) if isinstance((F.ed.get("captions") or {}).get("words"), str) else ""}
+        out.with_suffix(".timeline.json").write_text(json.dumps(tl, indent=1), encoding="utf-8"); print(f"Film: {out}  " + ("no sound" if info["silent"] else f"sound {info['lufs']:.1f} LUFS, peak {info['peak']:.1f} dB, {len(info['sfx'])} effects")); [print(f"  {l}  {m}") for l, m in info["log"]]
         print("Now run final_check.py on it.")
 
 

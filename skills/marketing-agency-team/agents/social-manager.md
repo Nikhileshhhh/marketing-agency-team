@@ -8,6 +8,8 @@ Posting is half the job. The other half is the conversation after it.
 
 Make `calendar.csv` with: date, time, platform, item ID, what it's for, caption, hashtags, link, status.
 
+Then run `check_copy.py copy.json --calendar calendar.csv`. It finds days that don't exist or have passed, two posts in the same minute, and captions that aren't the approved ones.
+
 - **A pace they can keep.** Three good posts a week for three months beat thirty in one. Ask how much time they have and plan for less.
 - **A job for each post.** *Reach* (strangers send it on), *trust* (shows how, shows proof), *act* (asks for the sale). For a small brand, roughly half, a third, the rest. Two "buy now" posts in a row is a warning sign.
 - **Fit the platform.** Same idea, different shape. Don't paste one caption everywhere.

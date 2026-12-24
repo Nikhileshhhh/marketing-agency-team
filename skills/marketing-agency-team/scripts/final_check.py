@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The last gate. Nothing goes to the person until this has been run on the finished file and its pictures have been looked at.
 
-  python final_check.py film.mp4 --for reel [--script audio/script.txt] [--edit edit.json]
+  python final_check.py film.mp4 --for reel [--script audio/script.txt] [--language hindi]
   python final_check.py photo.jpg --for post [--original raw.jpg]
 Exit code 1 means something must be fixed. The sheet it writes is for your eyes: open it every time.
 """
@@ -24,11 +24,17 @@ def same_words(want, got):
         if op in ("delete", "replace"):
             for k in range(i, j):
                 if not any(difflib.SequenceMatcher(None, a[k], w).ratio() > .55 for w in b[max(0, x - 1):y + 1]): lost.append(a[k])
-    return 1 - len(lost) / max(1, len(a)), lost
+    return 1 - len(lost) / max(1, len(a)), lost, bool(lost) and len(lost) > 1 and a[-len(lost):] == lost
 
 
-def film(path, kind, script, edit, out):
-    F = []; bad, look = (lambda m: F.append(("FAIL", m))), (lambda m: F.append(("WARN", m))); ok = []; p = M.probe(path); sizes, lo, hi = FILM[kind]; tl = Path(path).with_suffix(".timeline.json"); tl = json.loads(tl.read_text()) if tl.exists() else {}
+def readable(text, language):
+    """Can the speech reader check these words? It knows English only."""
+    if language and language.lower() not in ("en", "english"): return False
+    L = [c for c in text if c.isalpha()]; return not L or sum(ord(c) > 591 for c in L) < .3 * len(L)
+
+
+def film(path, kind, script, language, out):
+    F = []; bad, look = (lambda m: F.append(("FAIL", m))), (lambda m: F.append(("WARN", m))); ok = []; p = M.probe(path); sizes, lo, hi = FILM[kind]; tl = Path(path).with_suffix(".timeline.json"); tl = json.loads(tl.read_text(encoding="utf-8")) if tl.exists() else {}
     r = M.ff("-xerror", "-i", path, "-f", "null", "-", ok=True); err = (r.stderr or b"").decode(errors="ignore").strip()
     errs = [l for l in err.splitlines() if re.search(r"rror|corrupt|nvalid|missing|partial", l)]
     (bad(f"the file is damaged and doesn't play cleanly to the end: {errs[0][:120] if errs else 'decoding stopped'}") if r.returncode or errs else ok.append("plays to the end"))
@@ -63,7 +69,7 @@ def film(path, kind, script, edit, out):
     small = tl.get("clips") and [c for c in tl["clips"] if c["dur"] < .2]
     if small: look(f"{len(small)} shots are shorter than 0.2s; be sure each can be seen")
     # sound
-    script_text = Path(script).read_text(encoding="utf-8") if script and Path(script).exists() else script or tl.get("script", "")
+    script_text = Path(script).read_text(encoding="utf-8") if script and Path(script).exists() else script or (tl.get("script", "") if tl.get("speech", True) else "")      # captions with no voice under them are not a script to listen for
     import _studio
     for l, m in _studio.check_dates(script_text or ""): F.append((l, m))
     if not p["audio"]: (bad if script_text else look)("there is no sound track")
@@ -85,12 +91,14 @@ def film(path, kind, script, edit, out):
             mono = x.mean(1); 
             if np.sqrt((mono ** 2).mean()) < .45 * np.sqrt((x ** 2).mean()): bad("the sound mostly disappears on a phone's single speaker")
         if abs(ad - d) > .12: (bad if abs(ad - d) > .5 else look)(f"the sound lasts {ad:.2f}s and the picture {d:.2f}s")
-        if script_text and a["lufs"] > -45:
+        if script_text and a["lufs"] > -45 and not readable(script_text, language): look("the speech reader knows English only, so these words were NOT checked. Someone who speaks the language has to listen to the whole film once before it goes out")
+        elif script_text and a["lufs"] > -45:
             hear = M.listen(x, M.SR)
             if hear is None: look("the speech reader isn't available here, so the words were not checked")
             else:
-                got = " ".join(z["w"] for z in hear); s, lost = same_words(script_text, got); ok.append(f"{s:.0%} of the script is heard over the music")
-                if s < .8: bad(f"only {s:.0%} of the script can be made out over the music. Not heard: {', '.join(lost[:10])}. Lower the music")
+                got = " ".join(z["w"] for z in hear); s, lost, tail = same_words(script_text, got); ok.append(f"{s:.0%} of the script is heard over the music")
+                if tail: bad(f"the last words are missing: {' '.join(lost[-10:])}. The film probably ends before the voice does")
+                elif s < .8: bad(f"only {s:.0%} of the script can be made out over the music. Not heard: {', '.join(lost[:10])}. Lower the music")
                 elif lost: look(f"check by ear: {', '.join(lost[:8])} (mixed with music, the reader didn't catch {'it' if len(lost) == 1 else 'them'})")
     # a sheet to look at: first frame, both sides of every cut, an even walk through, last frame
     pts = [(0, "FIRST FRAME")] + [(d * k / 11, f"{d * k / 11:.1f}s") for k in range(1, 11)] + [(d - 1.2 / fps, "last")]; rows = [pts]; C = tl.get("cuts", [])[:24]; L = tl.get("transition_len", []) + [0] * 99; K = tl.get("transitions", []) + ["cut"] * 99; row = []
@@ -100,7 +108,7 @@ def film(path, kind, script, edit, out):
         for x_, (t, lab) in enumerate(q):
             im = pic.get(min(n - 1, max(0, int(round(t * fps)))))
             if im is not None: X, Y = 6 + x_ * (tw + 6), 20 + y * (th + 24); O[Y:Y + th, X:X + tw] = im; cv2.putText(O, lab, (X, Y - 5), 0, .38, (30, 30, 30), 1, cv2.LINE_AA)
-    cv2.imwrite(str(out), O); return F, ok
+    M.imwrite(str(out), O); return F, ok
 
 
 def photo(path, kind, original, out):
@@ -121,8 +129,8 @@ def photo(path, kind, original, out):
         if blk > b0 + .04: bad(f"the edit crushed {blk - b0:.0%} of the picture to pure black")
         if sharp < s0 * .6: look("it is softer than the original")
         if len(f1) < len(f0): look(f"{len(f0)} faces before, {len(f1)} now; check nobody was cut")
-        hh = 620; sheet = np.hstack([cv2.resize(b[..., ::-1], (round(hh * b.shape[1] / b.shape[0]), hh), interpolation=cv2.INTER_AREA), np.full((hh, 10, 3), 255, "u1"), cv2.resize(a[..., ::-1], (round(hh * w / h), hh), interpolation=cv2.INTER_AREA)]); cv2.imwrite(str(out), sheet)
-    else: cv2.imwrite(str(out), cv2.resize(a[..., ::-1], (round(900 * w / h), 900), interpolation=cv2.INTER_AREA))
+        hh = 620; sheet = np.hstack([cv2.resize(b[..., ::-1], (round(hh * b.shape[1] / b.shape[0]), hh), interpolation=cv2.INTER_AREA), np.full((hh, 10, 3), 255, "u1"), cv2.resize(a[..., ::-1], (round(hh * w / h), hh), interpolation=cv2.INTER_AREA)]); M.imwrite(str(out), sheet)
+    else: M.imwrite(str(out), cv2.resize(a[..., ::-1], (round(900 * w / h), 900), interpolation=cv2.INTER_AREA))
     for x, y, fw, fh, _ in E.faces(a[..., ::-1].copy()):
         if x < 1 or y < 1 or x + fw > w - 1 or y + fh > h - 1: look("a face touches the edge of the frame")
     flat = cv2.GaussianBlur(cv2.cvtColor(a, cv2.COLOR_RGB2GRAY), (0, 0), 3)
@@ -131,12 +139,12 @@ def photo(path, kind, original, out):
 
 
 def main():
-    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); a.add_argument("files", nargs="+"); a.add_argument("--for", dest="kind", default="any"); a.add_argument("--script", help="the voice-over script, as text or a file"); a.add_argument("--edit"); a.add_argument("--original"); a = a.parse_args(); worst = 0
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); a.add_argument("files", nargs="+"); a.add_argument("--for", dest="kind", default="any"); a.add_argument("--script", help="the voice-over script, as text or a file"); a.add_argument("--language", help="the language spoken in the film, if it isn't English"); a.add_argument("--edit", help=argparse.SUPPRESS); a.add_argument("--original"); a = a.parse_args(); worst = 0
     for f in a.files:
         if not Path(f).exists(): M.fail(f"{f} doesn't exist")
         out = Path(f).with_name(Path(f).stem + "-check.png"); vid = Path(f).suffix.lower() in (".mp4", ".mov", ".webm", ".mkv", ".m4v")
         if vid and a.kind not in FILM or not vid and a.kind not in PHOTO: M.fail(f"--for {a.kind}? Use one of: {', '.join(FILM if vid else PHOTO)}")
-        F, ok = film(f, a.kind, a.script, a.edit, out) if vid else photo(f, a.kind, a.original, out); n = sum(l == "FAIL" for l, _ in F); worst |= n > 0; print(f"{f}: " + (f"{n} to fix" if n else "nothing to fix") + f", {len(F) - n} to look at. Good: {'; '.join(ok) or '-'}"); [print(f"  {l}  {m}") for l, m in F]; print(f"  Now open {out} and look at it. This check can't see whether the film is any good.")
+        F, ok = film(f, a.kind, a.script, a.language, out) if vid else photo(f, a.kind, a.original, out); n = sum(l == "FAIL" for l, _ in F); worst |= n > 0; print(f"{f}: " + (f"{n} to fix" if n else "nothing to fix") + f", {len(F) - n} to look at. Good: {'; '.join(ok) or '-'}"); [print(f"  {l}  {m}") for l, m in F]; print(f"  Now open {out} and look at it. This check can't see whether the film is any good.")
     sys.exit(worst)
 
 

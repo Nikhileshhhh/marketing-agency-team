@@ -85,7 +85,7 @@ def table(steps, n=33):
 
 def read_cube(path):
     n, v = 0, []
-    for l in open(path):
+    for l in open(path, encoding="utf-8", errors="replace"):
         t = l.split()
         if t and t[0] == "LUT_3D_SIZE": n = int(t[1])
         elif len(t) == 3 and t[0][0] in "-.0123456789": v.append([float(q) for q in t])
@@ -100,4 +100,4 @@ def read_cube(path):
 
 
 def write_cube(T, path):
-    n = T.shape[0]; open(path, "w").write(f"LUT_3D_SIZE {n}\n" + "\n".join("%.5f %.5f %.5f" % tuple(v) for v in T.reshape(-1, 3)) + "\n"); return path
+    n = T.shape[0]; open(path, "w", encoding="utf-8").write(f"LUT_3D_SIZE {n}\n" + "\n".join("%.5f %.5f %.5f" % tuple(v) for v in T.reshape(-1, 3)) + "\n"); return path

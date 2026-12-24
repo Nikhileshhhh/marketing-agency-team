@@ -27,6 +27,8 @@ Weak ones begin with the brand, a greeting, "Are you tired of", or "In today's w
 
 **Sounds like a machine:** unlock, elevate, seamless, game-changer, "not just X, it's Y", three adjectives in a row, a rocket emoji, long dashes everywhere, every sentence the same length. Take them out.
 
+**Prices, offers, ratings, dates:** copy them from the brand pack, digit by digit. If one isn't there, ask; don't round it, convert it or remember it.
+
 **Another language:** write it fresh in that language, the way its speakers mix and shorten it. A translation of an English line reads like a form. If you aren't certain of the idiom, say so and ask for a native check.
 
 ## Video scripts
@@ -50,4 +52,4 @@ The shape is in `scripts/check_copy.py --help`. List every claim with its proof.
 
 `python <skill>/scripts/check_copy.py copy.json --brand ../../brand-pack.md`
 
-Fix every FAIL. A WARN can stay if you can say why. Never get past a claim warning by rewording the claim to dodge the checker. Prove it or drop it.
+Fix every FAIL. A WARN can stay if you can say why. The check reads claims in English only; in another language, go through its list yourself: superlatives, promises, prices, ratings, urgency, customers' words. Never get past a claim warning by rewording the claim to dodge the checker. Prove it or drop it.
