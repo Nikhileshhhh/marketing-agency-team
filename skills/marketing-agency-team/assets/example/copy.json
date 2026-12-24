@@ -1,0 +1,58 @@
+{
+ "items": [
+  {
+   "id": "01",
+   "platform": "instagram",
+   "overlay": [
+    "41° outside.",
+    "Swipe down to 4°.",
+    "One whole lime, squeezed when you ask.",
+    "Black salt and roasted cumin. Your nani was right.",
+    "4° in the glass. ₹40."
+   ],
+   "caption": "The walk from the metro takes six minutes. This fixes it.\n\nNimbu Lane, opposite the GPO, Abids. 11 am to 8 pm, till the limes run out.\n\nSend this to the friend who picks the lunch spot.",
+   "hashtags": [
+    "#abids",
+    "#hyderabadfood",
+    "#nimbusoda"
+   ],
+   "cta": "Come to the cart opposite the GPO",
+   "claims": [
+    {
+     "text": "4° in the glass",
+     "proof": "made up for this example"
+    },
+    {
+     "text": "₹40",
+     "proof": "made up for this example"
+    }
+   ]
+  },
+  {
+   "id": "02",
+   "platform": "instagram",
+   "overlay": [
+    "41° outside.",
+    "One whole lime.",
+    "Black salt. Roasted cumin.",
+    "Too much ice.",
+    "4° in the glass.",
+    "₹40, opposite the GPO, Abids. Nimbu Lane"
+   ],
+   "caption": "Turn the sound on for the fizz.\n\n11 am to 8 pm, till the limes run out.",
+   "hashtags": [
+    "#abids"
+   ],
+   "claims": [
+    {
+     "text": "4° in the glass",
+     "proof": "made up for this example"
+    },
+    {
+     "text": "₹40",
+     "proof": "made up for this example"
+    }
+   ]
+  }
+ ]
+}

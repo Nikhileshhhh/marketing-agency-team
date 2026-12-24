@@ -1,0 +1,14 @@
+{
+  "name": "nikhileshhhh-marketing",
+  "description": "The marketing-agency-team skill for Claude",
+  "owner": { "name": "Nikhileshhhh" },
+  "plugins": [
+    {
+      "name": "marketing-agency-team",
+      "source": "./",
+      "description": "Fifteen marketing specialists that plan campaigns and make finished posts, reels, photo edits, voice-overs, music and captions.",
+      "category": "marketing",
+      "license": "MIT"
+    }
+  ]
+}

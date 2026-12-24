@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Film</title>
+<!-- <link rel="stylesheet" href="fonts/fonts.css"> -->
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1080px;height:1920px;overflow:hidden}
+  body{position:relative;background:var(--c-paper);color:var(--c-ink);font-family:var(--f-text)}
+  .abs{position:absolute}
+  .big{font-family:var(--f-display);font-weight:var(--w-display);line-height:.95;letter-spacing:-.02em}
+</style>
+<body>
+<script>
+/* Helpers. Every one is a plain function of time, so any second can be drawn on its own. */
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const lerp=(a,b,k)=>a+(b-a)*k;
+const part=(t,a,b)=>clamp((t-a)/(b-a));                       // 0 before a, 1 after b
+const ease={
+  out:k=>1-Math.pow(1-k,3), inOut:k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2, in:k=>k*k*k,
+  expo:k=>k>=1?1:1-Math.pow(2,-10*k),
+  back:k=>1+2.2*Math.pow(k-1,3)+1.2*Math.pow(k-1,2),          // slight overshoot
+};
+const tween=(t,a,b,from,to,e=ease.out)=>lerp(from,to,e(part(t,a,b)));
+/* keys(t,[[0,10],[1.2,40],[3,0,ease.inOut]]) : value through several points */
+const keys=(t,ks)=>{if(t<=ks[0][0])return ks[0][1];for(let i=1;i<ks.length;i++)if(t<=ks[i][0])return tween(t,ks[i-1][0],ks[i][0],ks[i-1][1],ks[i][1],ks[i][2]||ease.out);return ks.at(-1)[1]};
+const on=(t,a,b)=>t>=a&&t<b;                                   // is this beat showing?
+const show=(el,yes)=>{el.style.visibility=yes?'visible':'hidden'};
+const mix=(a,b,k)=>{const h=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));const x=h(a),y=h(b);return`rgb(${x.map((v,i)=>Math.round(lerp(v,y[i],k)))})`};
+const seeded=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};   // repeatable "random"
+const $=s=>document.querySelector(s);
+
+/* Beats: change the timing here, in one place. */
+const B={stop:0,promise:2,pay:4,ask:12,end:15};
+
+window.film={width:1080,height:1920,fps:30,duration:B.end,safe:'reel',
+  seek(t){
+    /* draw everything for second t */
+  }};
+film.seek(0);
+</script>
+</body>
+</html>

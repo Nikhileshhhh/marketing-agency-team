@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Nimbu Lane: april heat</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}body{background:#999}
+.frame{position:relative;overflow:hidden;color:var(--c-ink);background:var(--c-hot);font-family:var(--f-text);font-weight:600}
+.big{font-family:var(--f-display);font-weight:400;line-height:.93;letter-spacing:-.015em}
+.abs{position:absolute}.sea,.art{position:absolute;inset:0;width:1080px;height:1350px;overflow:visible}
+</style>
+<section class="frame" data-name="01-heat" data-w="1080" data-h="1350">
+  <svg class="sea" data-x="0"></svg>
+  <div class="big abs" data-bleed style="font-size:640px;left:-34px;top:40px;letter-spacing:-.05em">41°</div>
+  <div class="big abs" style="font-size:132px;left:72px;top:690px">outside.</div>
+  <div class="abs" style="font-size:64px;left:76px;top:880px;line-height:1.15">Swipe down to 4°.</div>
+  <svg class="art" id="a1"></svg>
+</section>
+<section class="frame" data-name="02-lime" data-w="1080" data-h="1350">
+  <svg class="sea" data-x="1080"></svg><svg class="art" id="a2"></svg>
+  <div class="big abs" style="font-size:146px;left:72px;top:84px">One<br>whole<br>lime,</div>
+  <div class="abs" style="font-size:60px;left:76px;top:1140px;line-height:1.12">squeezed<br>when you ask.</div>
+</section>
+<section class="frame" data-name="03-masala" data-w="1080" data-h="1350">
+  <svg class="sea" data-x="2160"></svg><svg class="art" id="a3"></svg>
+  <div class="big abs" style="font-size:112px;left:72px;top:880px">Black salt and<br>roasted cumin.</div>
+  <div class="abs" style="font-size:60px;left:76px;top:1140px">Your nani was right.</div>
+</section>
+<section class="frame" data-name="04-cold" data-w="1080" data-h="1350">
+  <svg class="sea" data-x="3240"></svg><svg class="art" id="a4"></svg>
+  <div class="big abs" data-bleed style="font-size:960px;left:-40px;top:96px;letter-spacing:-.05em">4°</div>
+  <div class="big abs" style="font-size:118px;left:72px;top:950px">in the glass.</div>
+  <div class="abs" style="font-size:52px;left:76px;top:1112px;line-height:1.2">₹40, opposite the GPO, Abids<br>Nimbu Lane</div>
+</section>
+<script>
+const R=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+const col=n=>getComputedStyle(document.documentElement).getPropertyValue('--c-'+n).trim();
+const ink=col('ink'),cold=col('cold'),ice=col('ice'),rind=col('rind'),hot=col('hot');
+const SEA='M-20,1236 C 380,1170 700,1290 1080,1130 S 1700,930 2160,800 S 2820,560 3240,330 S 3620,-20 3800,-140 L4340,-140 L4340,1400 L-20,1400Z';
+document.querySelectorAll('.sea').forEach(s=>{s.setAttribute('viewBox','0 0 1080 1350');s.innerHTML=`<g transform="translate(${-s.dataset.x},0)"><path d="${SEA}" fill="${cold}"/></g>`});
+const rad=d=>d*Math.PI/180,pt=(r,d)=>[r*Math.cos(rad(d)),r*Math.sin(rad(d))].map(v=>v.toFixed(1)).join(',');
+function lime(cx,cy,r,rot,n=10,cut=360){let s=`<g transform="translate(${cx},${cy}) rotate(${rot})"><circle r="${r}" fill="${rind}"/><circle r="${r*.93}" fill="${ice}"/>`;
+ const st=cut/n;for(let i=0;i<n;i++){const j=(R(i+7)-.5)*3,a=i*st+2.6+j,b=(i+1)*st-2.6+j,o=r*(.84+R(i)*.025),q=r*.1;
+  s+=`<path d="M${pt(q,(a+b)/2)} L${pt(o*.93,a)} Q${pt(o*1.02,a+1)} ${pt(o,a+5)} A${o},${o} 0 0 1 ${pt(o,b-5)} Q${pt(o*1.02,b-1)} ${pt(o*.93,b)}Z" fill="${cold}" stroke="${cold}" stroke-width="${r*.02}" stroke-linejoin="round"/>`;
+  for(let k=0;k<4;k++){const m=a+(b-a)*(.22+.56*R(i*9+k)),u=r*(.3+R(i*5+k)*.3);s+=`<path d="M${pt(u,m)} L${pt(u+r*(.08+.12*R(i+k*3)),m)}" stroke="${ice}" stroke-width="${r*.016}" stroke-linecap="round"/>`}}
+ return s+'</g>'}
+const drop=(x,y,k,r=0)=>`<path transform="translate(${x},${y}) scale(${k}) rotate(${r})" d="M0,-46 C10,-18 28,-2 28,18 A28,28 0 0 1 -28,18 C-28,-2 -10,-18 0,-46Z" fill="${cold}"/>`;
+const bub=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${ice}"/>`;
+const seed=(x,y,k,r)=>`<g transform="translate(${x},${y}) rotate(${r}) scale(${k})"><path d="M-46,4 C-30,-18 24,-20 48,-2 C28,18 -26,20 -46,4Z" fill="${ink}"/><path d="M-32,3 C-12,-6 14,-8 36,-2 M-28,9 C-8,4 12,4 30,5" stroke="${hot}" stroke-width="3.4" fill="none" stroke-linecap="round"/></g>`;
+const salt=(x,y,k,r)=>`<g transform="translate(${x},${y}) rotate(${r}) scale(${k})"><path d="M-22,-16 L8,-26 L27,-4 L16,22 L-18,20Z" fill="${ice}"/><path d="M8,-26 L4,0 L16,22 M4,0 L-22,-16" stroke="${ink}" stroke-width="3" fill="none" stroke-linejoin="round" opacity=".55"/></g>`;
+const cube=(x,y,s,r)=>`<g transform="translate(${x},${y}) rotate(${r})"><rect x="${-s/2}" y="${-s/2}" width="${s}" height="${s}" rx="${s*.14}" fill="${ice}"/><path d="M${-s*.3},${-s*.12} q${s*.02},${-s*.18} ${s*.2},${-s*.2}" stroke="${cold}" stroke-width="${s*.07}" fill="none" stroke-linecap="round"/></g>`;
+const put=(id,s)=>{const e=document.getElementById(id);e.setAttribute('viewBox','0 0 1080 1350');e.innerHTML=s};
+put('a1',lime(905,1176,172,-18)+`<path transform="translate(0,0)" d="${SEA}" fill="${cold}" opacity=".62"/>`+bub(716,1296,11)+bub(1010,1312,8)+bub(640,1318,6));
+put('a2',drop(292,800,1.5,6)+drop(236,960,.9,4)+lime(792,846,418,14)+[[120,1100,0]].map(()=>'').join('')+bub(610,1298,16)+bub(690,1270,9)+bub(842,1306,12)+bub(980,1284,20)+bub(560,1262,7));
+{let s='';const pts=[[150,120,1.7,24],[420,70,1.2,-38],[660,190,2.1,62],[930,96,1.5,-12],[300,330,2.4,-24],[560,430,1.3,14],[830,390,1.9,-58],[120,520,1.3,70],[1010,560,1.2,30],[430,610,1.6,-70]];
+ pts.forEach(([x,y,k,r],i)=>s+=seed(x,y,k,r));
+ [[520,280,1.7,10],[780,250,1.1,40],[1000,270,1.6,70],[90,300,1.1,20],[690,560,1.5,-20],[250,200,1,0],[200,690,1.2,33],[610,700,1,50],[880,600,1,15]].forEach(a=>s+=salt(...a));
+ s+=bub(930,840,14)+bub(980,780,8)+bub(1010,1010,20)+bub(948,1096,9)+bub(1000,1190,13);put('a3',s)}
+put('a4',cube(938,870,210,16)+cube(800,1180,0,0)+bub(150,70,16)+bub(990,680,22)+bub(1024,1090,12)+bub(960,1240,26)+bub(1016,1160,8)+bub(890,1290,12)+bub(700,60,9));
+</script></html>

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Posts</title>
+<!-- Fonts: run get_font.py, then link the file it writes. -->
+<!-- <link rel="stylesheet" href="fonts/fonts.css"> -->
+<style>
+  /* The brand pack's colours arrive as --c-ink, --c-paper, --c-main, --c-accent ...
+     and its fonts as --f-display, --w-display, --f-text, --w-text (render_posts.py --brand). */
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#999}
+  .frame{position:relative;overflow:hidden;color:var(--c-ink);background:var(--c-paper);font-family:var(--f-text);font-weight:var(--w-text)}
+  .big{font-family:var(--f-display);font-weight:var(--w-display);line-height:.95;letter-spacing:-.02em}
+</style>
+
+<!-- One section per picture. data-safe: feed | story | reel | reel-ad | none
+     data-decor   words that are only texture (not checked)
+     data-bleed   words meant to run off the edge
+     Compose each frame for its own message. There is no layout here on purpose. -->
+<section class="frame" data-name="01-hook" data-w="1080" data-h="1350" data-safe="feed">
+</section>
+</html>

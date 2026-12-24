@@ -1,0 +1,76 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Nimbu Lane reel</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}html,body{width:1080px;height:1920px;overflow:hidden}
+body{position:relative;background:var(--c-hot);color:var(--c-ink);font-family:var(--f-text);font-weight:600}
+.abs{position:absolute}.big{font-family:var(--f-display);font-weight:400;line-height:.93;letter-spacing:-.015em}
+svg{position:absolute;inset:0;width:1080px;height:1920px;overflow:visible}
+#num{left:72px;top:300px;transform-origin:0 0;letter-spacing:-.05em;font-variant-numeric:tabular-nums;font-size:640px}
+.line{left:72px;font-size:150px;transform-origin:0 100%}
+</style><body>
+<svg id="back" viewBox="0 0 1080 1920"></svg>
+<svg id="mid" viewBox="0 0 1080 1920"></svg>
+<svg id="front" viewBox="0 0 1080 1920"></svg>
+<div id="num" class="big abs">41°</div>
+<div id="l1" class="big abs line" style="top:900px">outside.</div>
+<div id="l2" class="big abs line" style="top:640px">One whole<br>lime.</div>
+<div id="l3" class="big abs line" style="top:640px;font-size:138px">Black salt.<br>Roasted<br>cumin.</div>
+<div id="l4" class="big abs line" style="top:640px">Too much<br>ice.</div>
+<div id="l5" class="big abs line" style="top:1010px;font-size:128px">in the glass.</div>
+<div id="l6" class="abs" style="left:76px;top:1170px;font-size:58px;line-height:1.22">₹40, opposite the GPO, Abids<br>Nimbu Lane</div>
+<script>
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,k)=>a+(b-a)*k,part=(t,a,b)=>clamp((t-a)/(b-a));
+const ease={out:k=>1-Math.pow(1-k,3),in:k=>k*k,inOut:k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2,back:k=>1+2.2*Math.pow(k-1,3)+1.2*Math.pow(k-1,2)};
+const tw=(t,a,b,f,g,e=ease.out)=>lerp(f,g,e(part(t,a,b)));
+const keys=(t,ks)=>{if(t<=ks[0][0])return ks[0][1];for(let i=1;i<ks.length;i++)if(t<=ks[i][0])return tw(t,ks[i-1][0],ks[i][0],ks[i-1][1],ks[i][1],ks[i][2]||ease.out);return ks.at(-1)[1]};
+const R=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)},$=s=>document.querySelector(s);
+const col=n=>getComputedStyle(document.documentElement).getPropertyValue('--c-'+n).trim();
+const ink=col('ink'),cold=col('cold'),ice=col('ice'),rind=col('rind'),hot=col('hot');
+const rad=d=>d*Math.PI/180,pt=(r,d)=>[r*Math.cos(rad(d)),r*Math.sin(rad(d))].map(v=>v.toFixed(1)).join(',');
+function lime(cx,cy,r,rot,sx=1,sy=1){let s=`<g transform="translate(${cx},${cy}) scale(${sx},${sy}) rotate(${rot})"><circle r="${r}" fill="${rind}"/><circle r="${r*.93}" fill="${ice}"/>`;
+ for(let i=0;i<10;i++){const j=(R(i+7)-.5)*3,a=i*36+2.6+j,b=(i+1)*36-2.6+j,o=r*(.84+R(i)*.025),q=r*.1;
+  s+=`<path d="M${pt(q,(a+b)/2)} L${pt(o*.93,a)} Q${pt(o*1.02,a+1)} ${pt(o,a+5)} A${o},${o} 0 0 1 ${pt(o,b-5)} Q${pt(o*1.02,b-1)} ${pt(o*.93,b)}Z" fill="${cold}" stroke="${cold}" stroke-width="${r*.02}" stroke-linejoin="round"/>`;
+  for(let k=0;k<4;k++){const m=a+(b-a)*(.22+.56*R(i*9+k)),u=r*(.3+R(i*5+k)*.3);s+=`<path d="M${pt(u,m)} L${pt(u+r*(.08+.12*R(i+k*3)),m)}" stroke="${ice}" stroke-width="${r*.016}" stroke-linecap="round"/>`}}
+ return s+'</g>'}
+const drop=(x,y,k)=>`<path transform="translate(${x},${y}) scale(${k})" d="M0,-46 C10,-18 28,-2 28,18 A28,28 0 0 1 -28,18 C-28,-2 -10,-18 0,-46Z" fill="${cold}"/>`;
+const seed=(x,y,k,r)=>`<g transform="translate(${x},${y}) rotate(${r}) scale(${k})"><path d="M-46,4 C-30,-18 24,-20 48,-2 C28,18 -26,20 -46,4Z" fill="${ink}"/><path d="M-32,3 C-12,-6 14,-8 36,-2 M-28,9 C-8,4 12,4 30,5" stroke="${hot}" stroke-width="3.4" fill="none" stroke-linecap="round"/></g>`;
+const salt=(x,y,k,r)=>`<g transform="translate(${x},${y}) rotate(${r}) scale(${k})"><path d="M-22,-16 L8,-26 L27,-4 L16,22 L-18,20Z" fill="${ice}"/><path d="M8,-26 L4,0 L16,22 M4,0 L-22,-16" stroke="${ink}" stroke-width="3" fill="none" stroke-linejoin="round" opacity=".55"/></g>`;
+const cube=(x,y,s,r)=>`<g transform="translate(${x},${y}) rotate(${r})"><rect x="${-s/2}" y="${-s/2}" width="${s}" height="${s}" rx="${s*.14}" fill="${ice}"/><path d="M${-s*.3},${-s*.12} q${s*.02},${-s*.18} ${s*.2},${-s*.2}" stroke="${cold}" stroke-width="${s*.07}" fill="none" stroke-linecap="round"/></g>`;
+/* beats */
+const B={lime:1.9,masala:5.2,ice:8.2,end:10.6,stop:14};
+const level=t=>keys(t,[[0,1830],[B.lime+.9,1830],[B.lime+2.9,1420,ease.inOut],[B.masala+.6,1420],[B.masala+2.2,1130,ease.inOut],[B.ice+.5,1130],[B.ice+1.1,430,ease.out],[B.end-.1,380],[B.end+.5,-160,ease.inOut]]);
+const temp=t=>keys(t,[[0,41],[B.lime+.9,41],[B.lime+2.9,29,ease.inOut],[B.masala+.6,29],[B.masala+2.2,17,ease.inOut],[B.ice+.5,17],[B.ice+1.6,4]]);
+/* the surface rocks when something lands */
+const hits=[[B.lime+1.0,16],[B.masala+.8,18],[B.ice+.5,58],[B.ice+.78,44]];
+const surf=(x,t)=>{let y=level(t)+Math.sin(x/170+t*2.1)*9;for(const[h,a]of hits)if(t>h)y+=a*Math.exp(-(t-h)*2.6)*Math.sin(x/120-(t-h)*11);return y};
+const sea=t=>{let d='M-20,1960 L-20,'+surf(-20,t).toFixed(1);for(let x=10;x<=1100;x+=30)d+=` L${x},${surf(x,t).toFixed(1)}`;return d+' L1100,1960Z'};
+const say=(id,t,a,b,dy=70)=>{const e=$(id),v=t>=a&&t<b;e.style.visibility=v?'visible':'hidden';if(v){const k=ease.out(part(t,a,a+.28));e.style.transform=`translateY(${(1-k)*dy}px)`;e.style.opacity=clamp((t-a)/.12)}};
+const cubes=[[330,.5,230,-14,1240],[660,.62,270,20,1130],[905,.8,200,-32,1330],[480,.98,180,38,1500],[790,1.1,220,8,1560],[200,1.2,190,-24,1620]];
+window.film={width:1080,height:1920,fps:30,duration:B.stop,safe:'reel',seek(t){
+  let back='',mid='',front='';
+  /* lime: falls in, is squeezed, leaves */
+  if(t>B.lime-.5&&t<B.masala+.3){const y=keys(t,[[B.lime-.5,-460],[B.lime+.1,1360,ease.in],[B.lime+.3,1300],[B.masala-.25,1300],[B.masala+.25,2500,ease.in]]);
+    const q=t>B.lime+.7?Math.pow(Math.max(0,Math.sin((t-B.lime-.7)*4.2)),2)*.13*(t<B.lime+2.9):0;
+    back+=lime(712,y,344,14+t*7,1+q,1-q);
+    for(let i=0;i<9;i++){const s=B.lime+.95+i*.22,k=(t-s)/.42;if(k>0&&k<1)back+=drop(560+R(i)*290,y+290+k*k*330,1+R(i+3)*.7)}}
+  mid+=`<path d="${sea(t)}" fill="${cold}"/>`;
+  /* cumin and salt */
+  if(t>B.masala-.1&&t<B.ice+.4)for(let i=0;i<26;i++){const s=B.masala+R(i*3)*1.6,x0=870+R(i*7)*150,sp=1500+R(i)*500,d=t-s;if(d<0)continue;
+    let y=-60+sp*d,x=x0;const L=level(t);if(y>L){const u=(y-L)/sp;x=x0-(1-Math.exp(-u*2.2))*R(i*11)*800;y=L+130*(1-Math.exp(-u*3.4))+u*110}
+    if(y<1980)(y>L?front+=(i%3?seed:salt)(x+Math.sin(d*3+i)*14,y,1+R(i+2)*.9,R(i+5)*360+d*150):front+=(i%3?seed:salt)(x,y,1+R(i+2)*.9,R(i+5)*360+d*210))}
+  /* ice */
+  for(const[x,dl,s,r,rest]of cubes){const a=B.ice+dl-.35,d=t-a;if(d<0)continue;const land=B.ice+dl;
+    let y=d<.35?lerp(-240,level(land)+60,d/.35*d/.35):keys(t,[[land,level(land)+60],[land+.5,rest+130],[land+1.3,rest]]);
+    y+=t>land+1?Math.sin(t*1.8+x)*10:0;const out=ease.in(part(t,B.end+.1,B.end+.7));
+    front+=cube(x,y+out*(1100),s,r+Math.min(d,1.2)*50+Math.sin(t+x)*3)}
+  /* bubbles, more as it gets colder */
+  for(let i=0;i<34;i++){const p=1.7+R(i)*2.2,k=((t+R(i*2)*p)%p)/p,L=Math.max(-60,surf(40+R(i*5)*1000,t)),y=lerp(1960,L,k);if(i/34<part(t,B.lime+1,B.ice+1)&&y>L+14)front+=`<circle cx="${40+R(i*5)*1000+Math.sin(k*9+i)*10}" cy="${y}" r="${6+R(i+4)*15}" fill="${ice}"/>`}
+  $('#back').innerHTML=back;$('#mid').innerHTML=mid;$('#front').innerHTML=front;
+  /* the number */
+  const n=$('#num');n.textContent=Math.round(temp(t))+'°';
+  const s=keys(t,[[0,1],[B.lime-.15,1],[B.lime+.2,.44,ease.inOut],[B.end+.15,.44],[B.end+.6,1.24,ease.back]]);
+  const wob=t<B.lime-.2?Math.sin(t*9)*2.2:0,cold2=t>B.ice+1&&t<B.end?Math.sin(t*46)*2.4*Math.exp(-(t-B.ice-1)*1.6):0;
+  n.style.transform=`translate(${cold2}px,${wob}px) scale(${s}) skewX(${t<B.lime-.2?Math.sin(t*6)*1.6:0}deg)`;
+  say('#l1',t,-1,B.lime-.1,0);say('#l2',t,B.lime+.35,B.masala);say('#l3',t,B.masala+.25,B.ice);say('#l4',t,B.ice+.9,B.end+.05);say('#l5',t,B.end+.75,99);say('#l6',t,B.end+1.15,99,40);
+}};film.seek(0);
+</script></body></html>
